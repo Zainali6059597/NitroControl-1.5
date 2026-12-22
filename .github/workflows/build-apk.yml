@@ -1,0 +1,31 @@
+name: Build NitroControl APK
+on:
+  push:
+    paths:
+      - NitroControl-1.5.zip
+      - .github/workflows/build-apk.yml
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract Android project
+        run: |
+          python - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("NitroControl-1.5.zip") as z:
+              z.extractall(".")
+          PY
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build debug APK
+        working-directory: NitroControl-1.5/nitrocontrol-android
+        run: bash gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NitroControl-apk
+          path: NitroControl-1.5/nitrocontrol-android/app/build/outputs/apk/debug/app-debug.apk
