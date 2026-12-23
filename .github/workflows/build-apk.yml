@@ -8,15 +8,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Extract Android project
-        run: python -c "import zipfile; zipfile.ZipFile('NitroControl-1.5.zip').extractall('.')"
+        run: |
+          zip=$(ls NitroControl*.zip | sort -V | tail -n 1)
+          echo "Using $zip"
+          unzip -q "$zip" -d src
+          app=$(dirname "$(find src -name gradlew -print -quit)")
+          echo "APP_DIR=$app" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
       - name: Build debug APK
-        working-directory: NitroControl-1.5/nitrocontrol-android
-        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+        run: cd "$APP_DIR" && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: NitroControl-apk
-          path: NitroControl-1.5/nitrocontrol-android/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ env.APP_DIR }}/app/build/outputs/apk/debug/app-debug.apk
