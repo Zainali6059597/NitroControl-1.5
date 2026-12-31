@@ -1,4 +1,4 @@
-name: Build NitroControl APK
+name: Build NitroZAControl APK
 on:
   push:
   workflow_dispatch:
@@ -11,7 +11,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Extract Android project
         run: |
-          zip=$(ls NitroControl*.zip | sort -V | tail -n 1)
+          zip=$(ls Nitro*.zip | sort -V | tail -n 1)
           echo "Using $zip"
           unzip -q "$zip" -d src
           app=$(dirname "$(find src -name gradlew -print -quit)")
@@ -20,12 +20,24 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Load signing key
+        env:
+          KEY_B64: ${{ secrets.NITRO_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEY_B64" ]; then
+            echo "$KEY_B64" | base64 -d > "$RUNNER_TEMP/nitro.jks"
+            echo "NITRO_KEYSTORE=$RUNNER_TEMP/nitro.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No signing key secret, this APK will not install over the old one"
+          fi
       - name: Build debug APK
+        env:
+          NITRO_KEY_PASSWORD: ${{ secrets.NITRO_KEY_PASSWORD }}
         run: cd "$APP_DIR" && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
       - name: Publish to Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' "$APP_DIR/app/build.gradle.kts")
-          cp "$APP_DIR/app/build/outputs/apk/debug/app-debug.apk" "NitroControl-$version.apk"
-          gh release create "v$version-build$GITHUB_RUN_NUMBER" "NitroControl-$version.apk" --title "NitroControl $version (build $GITHUB_RUN_NUMBER)" --notes "Android app" --target "$GITHUB_SHA" --latest
+          cp "$APP_DIR/app/build/outputs/apk/debug/app-debug.apk" "NitroZAControl-$version.apk"
+          gh release create "v$version-build$GITHUB_RUN_NUMBER" "NitroZAControl-$version.apk" --title "NitroZAControl $version (build $GITHUB_RUN_NUMBER)" --notes "Android app" --target "$GITHUB_SHA" --latest
